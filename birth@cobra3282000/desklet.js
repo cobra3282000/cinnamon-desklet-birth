@@ -107,28 +107,36 @@ BirthDesklet.prototype = {
     },
 
     _detectBirth: function() {
-        let d = null;
+        let candidates = [];
 
-        // Arch / Manjaro: first line of pacman.log
-        if (!d) {
-            let line = spawnRead("bash -c \"head -1 /var/log/pacman.log 2>/dev/null\"");
+        // Arch / Manjaro: first line of the oldest available pacman log
+        // (pacman.log can be cleared/rotated with no backups, which makes
+        // its first line look like a recent "install" — so this is only
+        // ever treated as one candidate among several, not trusted alone)
+        {
+            let line = spawnRead("bash -c \"ls -tr /var/log/pacman.log* 2>/dev/null | head -1 | xargs -r zcat -f 2>/dev/null | head -1\"");
             let m = line.match(/\[(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})/);
-            if (m) d = new Date(m[1]);
+            if (m) candidates.push(new Date(m[1]));
         }
 
         // Debian / Ubuntu / Mint: oldest dpkg.log entry
-        if (!d) {
-            let line = spawnRead("bash -c \"ls -t /var/log/dpkg.log* 2>/dev/null | tail -1 | xargs zcat -f 2>/dev/null | head -1\"");
+        {
+            let line = spawnRead("bash -c \"ls -tr /var/log/dpkg.log* 2>/dev/null | head -1 | xargs -r zcat -f 2>/dev/null | head -1\"");
             let m = line.match(/^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})/);
-            if (m) d = new Date(m[1]);
+            if (m) candidates.push(new Date(m[1]));
         }
 
-        // Generic fallback: / filesystem birth timestamp (ext4)
-        if (!d) {
+        // Root filesystem birth timestamp (ext4) — set at mkfs/install time,
+        // not affected by log rotation/clearing, so treated as the most
+        // trustworthy candidate
+        {
             let line = spawnRead("bash -c \"stat / 2>/dev/null | awk '/Birth/{print $2, $3}'\"");
             let m = line.match(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/);
-            if (m) d = new Date(m[1] + 'T' + m[2]);
+            if (m) candidates.push(new Date(m[1] + 'T' + m[2]));
         }
+
+        candidates = candidates.filter(c => c && !isNaN(c.getTime()));
+        let d = candidates.length ? new Date(Math.min(...candidates.map(c => c.getTime()))) : null;
 
         if (d && !isNaN(d.getTime())) {
             this._birthTs = d.getTime();

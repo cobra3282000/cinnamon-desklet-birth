@@ -1,6 +1,6 @@
 # Maintainer: cobra3282000 <cobra3282000@gmail.com>
 pkgname=cinnamon-desklet-birth
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc="Cinnamon desklet that shows your system's birth date and live uptime counter"
 arch=('any')
