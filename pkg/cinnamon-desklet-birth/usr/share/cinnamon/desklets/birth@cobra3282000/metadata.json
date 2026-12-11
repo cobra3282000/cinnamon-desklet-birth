@@ -1,0 +1,9 @@
+{
+  "uuid": "birth@cobra3282000",
+  "name": "System Birth",
+  "description": "Shows your system's installation date and a live counter of how long it has been alive.",
+  "version": "1.0.1",
+  "max-instances": 1,
+  "author": "cobra3282000",
+  "website": ""
+}
